@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { scanLogsIncrementally } from "@/app/actions";
 import {
   shouldRefreshAfterIncrementalScan,
+  buildRefreshSnapshot,
   type IncrementalScanRefreshSnapshot,
 } from "@/lib/auto-incremental-scan";
 
@@ -54,10 +55,13 @@ export function AutoIncrementalScan({
             },
           )
         ) {
-          lastAppliedSnapshotRef.current = {
-            scannedFiles: summary.scannedFiles,
-            insertedEntries: summary.insertedEntries,
-          };
+          lastAppliedSnapshotRef.current = buildRefreshSnapshot(
+            lastAppliedSnapshotRef.current,
+            {
+              scannedFiles: summary.scannedFiles,
+              insertedEntries: summary.insertedEntries,
+            },
+          );
           startTransition(() => {
             router.refresh();
           });
