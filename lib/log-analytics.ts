@@ -263,15 +263,27 @@ async function shouldScanDirectory(sourcePath: string) {
 }
 
 async function buildDirectorySnapshot(sourcePath: string) {
-  const entries = await fs.readdir(sourcePath, {
-    withFileTypes: true,
-  });
+  try {
+    const entries = await fs.readdir(sourcePath, {
+      withFileTypes: true,
+    });
 
-  return entries
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name)
-    .sort((left, right) => left.localeCompare(right, "en"))
-    .join("|");
+    const fileEntries = entries.filter((entry) => entry.isFile());
+    const fileStats = await Promise.all(
+      fileEntries.map(async (entry) => {
+        const filePath = path.join(sourcePath, entry.name);
+        const stats = await fs.stat(filePath);
+        return { name: entry.name, size: stats.size };
+      }),
+    );
+
+    return fileStats
+      .sort((left, right) => left.name.localeCompare(right.name, "en"))
+      .map((entry) => `${entry.name}:${entry.size}`)
+      .join("|");
+  } catch {
+    return "";
+  }
 }
 
 function getDirectorySnapshotCache() {
