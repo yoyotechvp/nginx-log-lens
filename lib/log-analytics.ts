@@ -132,6 +132,24 @@ export async function getAppConfig() {
     });
   }
 
+  if (config.sourcePath) {
+    try {
+      const stats = await fs.stat(config.sourcePath);
+      if (!stats.isDirectory()) {
+        throw new Error("不是目录");
+      }
+    } catch {
+      return prisma.appConfig.update({
+        where: { id: APP_CONFIG_ID },
+        data: {
+          sourcePath: null,
+          lastScanAt: null,
+          lastScanMessage: "日志目录不存在或已被删除，请重新配置。",
+        },
+      });
+    }
+  }
+
   return config;
 }
 
@@ -254,12 +272,18 @@ export async function scanConfiguredLogs(): Promise<ScanSummary> {
 }
 
 async function shouldScanDirectory(sourcePath: string) {
-  const currentSnapshot = await buildDirectorySnapshot(sourcePath);
-  const cache = getDirectorySnapshotCache();
-  const previousSnapshot = cache.get(sourcePath) ?? null;
+  try {
+    const currentSnapshot = await buildDirectorySnapshot(sourcePath);
+    const cache = getDirectorySnapshotCache();
+    const previousSnapshot = cache.get(sourcePath) ?? null;
 
-  cache.set(sourcePath, currentSnapshot);
-  return previousSnapshot === null || previousSnapshot !== currentSnapshot;
+    cache.set(sourcePath, currentSnapshot);
+    return previousSnapshot === null || previousSnapshot !== currentSnapshot;
+  } catch {
+    const cache = getDirectorySnapshotCache();
+    cache.delete(sourcePath);
+    return true;
+  }
 }
 
 async function buildDirectorySnapshot(sourcePath: string) {
@@ -267,9 +291,16 @@ async function buildDirectorySnapshot(sourcePath: string) {
     withFileTypes: true,
   });
 
-  return entries
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name)
+  const fileSignatures = await Promise.all(
+    entries
+      .filter((entry) => entry.isFile())
+      .map(async (entry) => {
+        const stats = await fs.stat(path.join(sourcePath, entry.name));
+        return `${entry.name}:${stats.size}:${stats.mtimeMs}`;
+      }),
+  );
+
+  return fileSignatures
     .sort((left, right) => left.localeCompare(right, "en"))
     .join("|");
 }
