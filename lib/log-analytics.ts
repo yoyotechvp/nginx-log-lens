@@ -254,12 +254,17 @@ export async function scanConfiguredLogs(): Promise<ScanSummary> {
 }
 
 async function shouldScanDirectory(sourcePath: string) {
-  const currentSnapshot = await buildDirectorySnapshot(sourcePath);
-  const cache = getDirectorySnapshotCache();
-  const previousSnapshot = cache.get(sourcePath) ?? null;
+  try {
+    const currentSnapshot = await buildDirectorySnapshot(sourcePath);
+    const cache = getDirectorySnapshotCache();
+    const previousSnapshot = cache.get(sourcePath) ?? null;
 
-  cache.set(sourcePath, currentSnapshot);
-  return previousSnapshot === null || previousSnapshot !== currentSnapshot;
+    cache.set(sourcePath, currentSnapshot);
+    return previousSnapshot === null || previousSnapshot !== currentSnapshot;
+  } catch (error) {
+    // 目录不存在或无法访问时，返回 false 跳过扫描
+    return false;
+  }
 }
 
 async function buildDirectorySnapshot(sourcePath: string) {
@@ -267,10 +272,23 @@ async function buildDirectorySnapshot(sourcePath: string) {
     withFileTypes: true,
   });
 
-  return entries
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name)
-    .sort((left, right) => left.localeCompare(right, "en"))
+  const fileInfos = await Promise.all(
+    entries
+      .filter((entry) => entry.isFile())
+      .map(async (entry) => {
+        const filePath = path.join(sourcePath, entry.name);
+        const stat = await fs.stat(filePath);
+        return {
+          name: entry.name,
+          mtime: stat.mtimeMs,
+          size: stat.size,
+        };
+      }),
+  );
+
+  return fileInfos
+    .sort((left, right) => left.name.localeCompare(right.name, "en"))
+    .map((info) => `${info.name}:${info.mtime}:${info.size}`)
     .join("|");
 }
 

@@ -1,27 +1,26 @@
 export type IncrementalScanRefreshSnapshot = {
-  scannedFiles: number;
-  insertedEntries: number;
+  totalInsertedEntries: number;
 };
 
 export function shouldRefreshAfterIncrementalScan(
   lastAppliedSnapshot: IncrementalScanRefreshSnapshot | null,
-  summary: IncrementalScanRefreshSnapshot,
+  summary: { scannedFiles: number; insertedEntries: number },
 ) {
   if (summary.insertedEntries <= 0) {
     return false;
   }
 
-  return (
-    buildRefreshSignature(lastAppliedSnapshot) !== buildRefreshSignature(summary)
-  );
+  const newTotal = (lastAppliedSnapshot?.totalInsertedEntries ?? 0) + summary.insertedEntries;
+  const previousTotal = lastAppliedSnapshot?.totalInsertedEntries ?? 0;
+
+  return newTotal !== previousTotal;
 }
 
-function buildRefreshSignature(
-  snapshot: IncrementalScanRefreshSnapshot | null,
-) {
-  if (!snapshot || snapshot.insertedEntries <= 0) {
-    return null;
-  }
-
-  return `${snapshot.scannedFiles}:${snapshot.insertedEntries}`;
+export function buildRefreshSnapshot(
+  lastAppliedSnapshot: IncrementalScanRefreshSnapshot | null,
+  summary: { scannedFiles: number; insertedEntries: number },
+): IncrementalScanRefreshSnapshot {
+  return {
+    totalInsertedEntries: (lastAppliedSnapshot?.totalInsertedEntries ?? 0) + summary.insertedEntries,
+  };
 }
