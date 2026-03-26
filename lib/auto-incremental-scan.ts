@@ -7,21 +7,5 @@ export function shouldRefreshAfterIncrementalScan(
   lastAppliedSnapshot: IncrementalScanRefreshSnapshot | null,
   summary: IncrementalScanRefreshSnapshot,
 ) {
-  if (summary.insertedEntries <= 0) {
-    return false;
-  }
-
-  return (
-    buildRefreshSignature(lastAppliedSnapshot) !== buildRefreshSignature(summary)
-  );
-}
-
-function buildRefreshSignature(
-  snapshot: IncrementalScanRefreshSnapshot | null,
-) {
-  if (!snapshot || snapshot.insertedEntries <= 0) {
-    return null;
-  }
-
-  return `${snapshot.scannedFiles}:${snapshot.insertedEntries}`;
+  return summary.insertedEntries > 0;
 }
