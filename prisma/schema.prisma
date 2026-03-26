@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+enum LogSourceType {
+  FILE
+  DIRECTORY
+}
+
+model AppConfig {
+  id              Int           @id @default(1)
+  sourceType      LogSourceType @default(DIRECTORY)
+  sourcePath      String?
+  lastScanAt      DateTime?
+  lastScanMessage String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model LogFileCheckpoint {
+  id         Int      @id @default(autoincrement())
+  filePath   String   @unique
+  generation Int      @default(0)
+  byteOffset BigInt   @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model LogEntry {
+  id             Int      @id @default(autoincrement())
+  filePath       String
+  generation     Int
+  lineStart      BigInt
+  requestPath    String
+  normalizedPath String
+  statusCode     Int
+  occurredAt     DateTime
+  createdAt      DateTime @default(now())
+
+  @@unique([filePath, generation, lineStart])
+  @@index([occurredAt])
+  @@index([normalizedPath])
+  @@index([normalizedPath, occurredAt])
+}

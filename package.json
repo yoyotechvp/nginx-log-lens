@@ -1,0 +1,33 @@
+{
+  "name": "codex",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "node --import tsx --test tests/auto-incremental-scan.test.ts tests/log-analytics.test.ts",
+    "logs:writer": "tsx scripts/demo-log-writer.ts --run-demo-log-writer",
+    "db:generate": "prisma generate",
+    "db:init": "tsx scripts/init-sqlite.ts && prisma generate",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.2",
+    "dotenv": "^17.3.1",
+    "next": "16.2.1",
+    "prisma": "^6.19.2",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5"
+  }
+}
